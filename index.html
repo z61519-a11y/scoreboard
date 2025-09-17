@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>排球計分器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            position: relative;
+        }
+
+        .team-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .team-area:active {
+            transform: scale(0.98);
+        }
+
+        .red-team {
+            background: linear-gradient(135deg, #D32F2F, #B71C1C);
+        }
+
+        .blue-team {
+            background: linear-gradient(135deg, #1976D2, #0D47A1);
+        }
+
+        .team-name {
+            display: none;
+        }
+
+        .score {
+            font-size: 16rem;
+            font-weight: 900;
+            text-shadow: 0 16px 32px rgba(0,0,0,0.7);
+            margin-bottom: 20px;
+            letter-spacing: 12px;
+        }
+
+        .instruction {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            text-align: center;
+            margin-top: 10px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .reset-btn {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(145deg, #333, #111);
+            color: white;
+            border: 3px solid #fff;
+            padding: 20px 40px;
+            font-size: 1.8rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            backdrop-filter: blur(15px);
+            box-shadow: 
+                0 8px 25px rgba(0,0,0,0.4),
+                inset 0 1px 0 rgba(255,255,255,0.2);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            letter-spacing: 2px;
+        }
+
+        .reset-btn:hover {
+            background: linear-gradient(145deg, #444, #222);
+            border-color: #4CAF50;
+            color: #4CAF50;
+            transform: translateX(-50%) translateY(-5px) scale(1.05);
+            box-shadow: 
+                0 12px 35px rgba(0,0,0,0.5),
+                0 0 20px rgba(76,175,80,0.3),
+                inset 0 1px 0 rgba(255,255,255,0.3);
+        }
+
+        .reset-btn:active {
+            transform: translateX(-50%) translateY(-2px) scale(1.02);
+            box-shadow: 
+                0 5px 15px rgba(0,0,0,0.3),
+                inset 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .divider {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            width: 4px;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateX(-50%);
+        }
+
+        .touch-feedback {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            pointer-events: none;
+            opacity: 0;
+            transform: scale(0);
+            transition: all 0.3s ease;
+        }
+
+        .touch-feedback.active {
+            opacity: 1;
+            transform: scale(2);
+        }
+
+        /* 煙火特效 */
+        .firework {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .firework-particle {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            animation: firework-explosion 1s ease-out forwards;
+        }
+
+        @keyframes firework-explosion {
+            0% {
+                opacity: 1;
+                transform: scale(0) rotate(0deg);
+            }
+            50% {
+                opacity: 1;
+                transform: scale(1) rotate(180deg);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(0.5) rotate(360deg);
+            }
+        }
+
+        .score-animation {
+            animation: score-bounce 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes score-bounce {
+            0% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.2);
+                color: #FFD700;
+                text-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .celebration-text {
+            position: fixed;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 
+                0 0 10px rgba(255, 215, 0, 0.8),
+                0 2px 4px rgba(0,0,0,0.5);
+            pointer-events: none;
+            z-index: 999;
+            animation: celebration-float 1.5s ease-out forwards;
+        }
+
+        @keyframes celebration-float {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(0.5);
+            }
+            20% {
+                transform: translateY(-20px) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-80px) scale(0.8);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .score {
+                font-size: 10rem;
+            }
+            
+            .instruction {
+                font-size: 1rem;
+            }
+            
+            .reset-btn {
+                font-size: 1.4rem;
+                padding: 15px 30px;
+            }
+        }
+
+        @media (orientation: portrait) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .score {
+                font-size: 12rem;
+            }
+            
+            .divider {
+                left: 0;
+                top: 50%;
+                width: 100%;
+                height: 4px;
+                transform: translateY(-50%);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="team-area red-team" id="redTeam">
+            <div class="team-name">紅隊</div>
+            <div class="score" id="redScore">0</div>
+            <div class="instruction">
+                點擊上半部 +1<br>
+                點擊下半部 -1<br>
+                或滑動操作
+            </div>
+            <div class="touch-feedback" id="redFeedback"></div>
+        </div>
+        
+        <div class="divider"></div>
+        
+        <div class="team-area blue-team" id="blueTeam">
+            <div class="team-name">藍隊</div>
+            <div class="score" id="blueScore">0</div>
+            <div class="instruction">
+                點擊上半部 +1<br>
+                點擊下半部 -1<br>
+                或滑動操作
+            </div>
+            <div class="touch-feedback" id="blueFeedback"></div>
+        </div>
+        
+        <button class="reset-btn" id="resetBtn">🔄 重置分數</button>
+    </div>
+
+    <script>
+        let redScore = 0;
+        let blueScore = 0;
+        
+        const redScoreElement = document.getElementById('redScore');
+        const blueScoreElement = document.getElementById('blueScore');
+        const redTeamElement = document.getElementById('redTeam');
+        const blueTeamElement = document.getElementById('blueTeam');
+        const resetBtn = document.getElementById('resetBtn');
+        const redFeedback = document.getElementById('redFeedback');
+        const blueFeedback = document.getElementById('blueFeedback');
+
+        // 更新分數顯示
+        function updateScore() {
+            redScoreElement.textContent = redScore;
+            blueScoreElement.textContent = blueScore;
+        }
+
+        // 創建煙火特效
+        function createFirework(x, y, colors) {
+            const firework = document.createElement('div');
+            firework.className = 'firework';
+            firework.style.left = x + 'px';
+            firework.style.top = y + 'px';
+            document.body.appendChild(firework);
+
+            // 創建多個煙火粒子
+            for (let i = 0; i < 12; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'firework-particle';
+                
+                // 隨機顏色
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                particle.style.backgroundColor = color;
+                particle.style.boxShadow = `0 0 6px ${color}`;
+                
+                // 隨機方向
+                const angle = (360 / 12) * i;
+                const distance = 50 + Math.random() * 50;
+                const radian = (angle * Math.PI) / 180;
+                const endX = Math.cos(radian) * distance;
+                const endY = Math.sin(radian) * distance;
+                
+                particle.style.transform = `translate(${endX}px, ${endY}px)`;
+                particle.style.animationDelay = Math.random() * 0.1 + 's';
+                
+                firework.appendChild(particle);
+            }
+
+            // 1.2秒後移除煙火
+            setTimeout(() => {
+                if (document.body.contains(firework)) {
+                    document.body.removeChild(firework);
+                }
+            }, 1200);
+        }
+
+        // 創建慶祝文字
+        function createCelebrationText(x, y, text, color) {
+            const celebrationTexts = ['NICE! 🎉', 'GOOD! ⚡', 'SCORE! 🔥', 'GREAT! ✨', 'WOW! 🌟'];
+            const randomText = celebrationTexts[Math.floor(Math.random() * celebrationTexts.length)];
+            
+            const textElement = document.createElement('div');
+            textElement.className = 'celebration-text';
+            textElement.textContent = randomText;
+            textElement.style.left = (x - 50) + 'px';
+            textElement.style.top = (y - 30) + 'px';
+            textElement.style.color = color;
+            
+            document.body.appendChild(textElement);
+
+            // 1.5秒後移除文字
+            setTimeout(() => {
+                if (document.body.contains(textElement)) {
+                    document.body.removeChild(textElement);
+                }
+            }, 1500);
+        }
+
+        // 分數動畫效果
+        function animateScore(scoreElement) {
+            scoreElement.classList.remove('score-animation');
+            setTimeout(() => {
+                scoreElement.classList.add('score-animation');
+            }, 10);
+        }
+
+        // 顯示觸碰反饋
+        function showFeedback(element, x, y) {
+            element.style.left = (x - 50) + 'px';
+            element.style.top = (y - 50) + 'px';
+            element.classList.add('active');
+            
+            setTimeout(() => {
+                element.classList.remove('active');
+            }, 300);
+        }
+
+        // 紅隊點擊事件
+        redTeamElement.addEventListener('click', function(e) {
+            const rect = this.getBoundingClientRect();
+            const y = e.clientY - rect.top;
+            const midPoint = rect.height / 2;
+            
+            showFeedback(redFeedback, e.clientX - rect.left, y);
+            
+            if (y < midPoint) {
+                // 點擊上半部，加分
+                if (redScore < 30) {
+                    redScore++;
+                    updateScore();
+                    
+                    // 加分特效
+                    animateScore(redScoreElement);
+                    createFirework(e.clientX, e.clientY, ['#FF6B6B', '#FFD93D', '#6BCF7F', '#4ECDC4', '#45B7D1']);
+                    createCelebrationText(e.clientX, e.clientY, '', '#FFD93D');
+                }
+            } else {
+                // 點擊下半部，減分
+                if (redScore > 0) {
+                    redScore--;
+                    updateScore();
+                }
+            }
+        });
+
+        // 藍隊點擊事件
+        blueTeamElement.addEventListener('click', function(e) {
+            const rect = this.getBoundingClientRect();
+            const y = e.clientY - rect.top;
+            const midPoint = rect.height / 2;
+            
+            showFeedback(blueFeedback, e.clientX - rect.left, y);
+            
+            if (y < midPoint) {
+                // 點擊上半部，加分
+                if (blueScore < 30) {
+                    blueScore++;
+                    updateScore();
+                    
+                    // 加分特效
+                    animateScore(blueScoreElement);
+                    createFirework(e.clientX, e.clientY, ['#FF6B6B', '#FFD93D', '#6BCF7F', '#4ECDC4', '#45B7D1']);
+                    createCelebrationText(e.clientX, e.clientY, '', '#FFD93D');
+                }
+            } else {
+                // 點擊下半部，減分
+                if (blueScore > 0) {
+                    blueScore--;
+                    updateScore();
+                }
+            }
+        });
+
+        // 滑動手勢支援
+        let startY = 0;
+        let currentTeam = null;
+
+        function handleTouchStart(e, team) {
+            startY = e.touches[0].clientY;
+            currentTeam = team;
+        }
+
+        function handleTouchEnd(e) {
+            if (!currentTeam) return;
+            
+            const endY = e.changedTouches[0].clientY;
+            const deltaY = startY - endY;
+            
+            if (Math.abs(deltaY) > 30) { // 降低最小滑動距離，提高靈敏度
+                if (currentTeam === 'red') {
+                    if (deltaY > 0) { // 向上滑
+                        if (redScore < 30) {
+                            redScore++;
+                            updateScore();
+                            
+                            // 滑動加分特效
+                            const rect = redTeamElement.getBoundingClientRect();
+                            const centerX = rect.left + rect.width / 2;
+                            const centerY = rect.top + rect.height / 2;
+                            animateScore(redScoreElement);
+                            createFirework(centerX, centerY, ['#FF6B6B', '#FFD93D', '#6BCF7F', '#4ECDC4', '#45B7D1']);
+                            createCelebrationText(centerX, centerY, '', '#FFD93D');
+                        }
+                    } else { // 向下滑
+                        if (redScore > 0) {
+                            redScore--;
+                            updateScore();
+                        }
+                    }
+                } else if (currentTeam === 'blue') {
+                    if (deltaY > 0) { // 向上滑
+                        if (blueScore < 30) {
+                            blueScore++;
+                            updateScore();
+                            
+                            // 滑動加分特效
+                            const rect = blueTeamElement.getBoundingClientRect();
+                            const centerX = rect.left + rect.width / 2;
+                            const centerY = rect.top + rect.height / 2;
+                            animateScore(blueScoreElement);
+                            createFirework(centerX, centerY, ['#FF6B6B', '#FFD93D', '#6BCF7F', '#4ECDC4', '#45B7D1']);
+                            createCelebrationText(centerX, centerY, '', '#FFD93D');
+                        }
+                    } else { // 向下滑
+                        if (blueScore > 0) {
+                            blueScore--;
+                            updateScore();
+                        }
+                    }
+                }
+            }
+            
+            currentTeam = null;
+        }
+
+        // 觸控事件
+        redTeamElement.addEventListener('touchstart', function(e) {
+            e.preventDefault();
+            handleTouchStart(e, 'red');
+        });
+
+        blueTeamElement.addEventListener('touchstart', function(e) {
+            e.preventDefault();
+            handleTouchStart(e, 'blue');
+        });
+
+        document.addEventListener('touchend', handleTouchEnd);
+
+        // 重置按鈕
+        resetBtn.addEventListener('click', function() {
+            redScore = 0;
+            blueScore = 0;
+            updateScore();
+        });
+
+        // 防止頁面滾動
+        document.addEventListener('touchmove', function(e) {
+            e.preventDefault();
+        }, { passive: false });
+
+        // 防止右鍵選單
+        document.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+        });
+
+        // 鍵盤快捷鍵
+        document.addEventListener('keydown', function(e) {
+            switch(e.key) {
+                case 'q': // 紅隊 +1
+                    if (redScore < 30) {
+                        redScore++;
+                        updateScore();
+                        
+                        // 鍵盤加分特效
+                        const redRect = redTeamElement.getBoundingClientRect();
+                        const redCenterX = redRect.left + redRect.width / 2;
+                        const redCenterY = redRect.top + redRect.height / 2;
+                        animateScore(redScoreElement);
+                        createFirework(redCenterX, redCenterY, ['#FF6B6B', '#FFD93D', '#6BCF7F']);
+                        createCelebrationText(redCenterX, redCenterY, '', '#FFD93D');
+                    }
+                    break;
+                case 'a': // 紅隊 -1
+                    if (redScore > 0) {
+                        redScore--;
+                        updateScore();
+                    }
+                    break;
+                case 'p': // 藍隊 +1
+                    if (blueScore < 30) {
+                        blueScore++;
+                        updateScore();
+                        
+                        // 鍵盤加分特效
+                        const blueRect = blueTeamElement.getBoundingClientRect();
+                        const blueCenterX = blueRect.left + blueRect.width / 2;
+                        const blueCenterY = blueRect.top + blueRect.height / 2;
+                        animateScore(blueScoreElement);
+                        createFirework(blueCenterX, blueCenterY, ['#FF6B6B', '#FFD93D', '#6BCF7F']);
+                        createCelebrationText(blueCenterX, blueCenterY, '', '#FFD93D');
+                    }
+                    break;
+                case 'l': // 藍隊 -1
+                    if (blueScore > 0) {
+                        blueScore--;
+                        updateScore();
+                    }
+                    break;
+                case 'r': // 重置
+                case ' ': // 空白鍵重置
+                    redScore = 0;
+                    blueScore = 0;
+                    updateScore();
+                    break;
+            }
+        });
+
+        // 全螢幕功能
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log('無法進入全螢幕模式:', err);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // 雙擊進入全螢幕
+        document.addEventListener('dblclick', toggleFullscreen);
+
+        // 初始化
+        updateScore();
+    </script>
+</body>
+</html>
